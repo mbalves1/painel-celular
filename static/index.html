@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<title>Painel</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; color: #e8e6e3;
+    font-family: Roboto, "Droid Sans", "Helvetica Neue", Arial, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; }
+  #app { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 2.2vh 2vw;
+    display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+    -webkit-transition: -webkit-transform 2s; transition: transform 2s; box-sizing: border-box; }
+  .linha { display: -webkit-flex; display: flex; }
+  .topo { -webkit-flex: 0 0 auto; flex: 0 0 auto; -webkit-align-items: center; align-items: center; }
+  .base { -webkit-flex: 1 1 auto; flex: 1 1 auto; margin-top: 2vh; min-height: 0; }
+  .cartao { background: #111316; border-radius: 1.6vh; padding: 2vh 1.6vw; box-sizing: border-box;
+    overflow: hidden; }
+  .base .cartao { -webkit-flex: 1 1 0; flex: 1 1 0; margin-left: 1.4vw; min-width: 0; }
+  .base .cartao:first-child { margin-left: 0; }
+  h2 { margin: 0 0 1.4vh; font-size: 2.3vh; font-weight: 500; letter-spacing: .12em;
+    text-transform: uppercase; color: #7d8590; }
+  .sub { color: #7d8590; }
+
+  /* relógio */
+  #relogio { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+  #hora { font-size: 21vh; line-height: 1; font-weight: 200; letter-spacing: -.02em; }
+  #seg { font-size: 7vh; color: #7d8590; font-weight: 300; margin-left: .4vw; }
+  #data { display: inline-block; vertical-align: middle; font-size: 4.2vh; margin-top: .6vh; color: #b8bcc2; }
+
+  /* clima */
+  #clima { width: 40vw; text-align: right; }
+  #clima-agora { font-size: 11vh; font-weight: 200; line-height: 1; }
+  #clima-desc { font-size: 3.4vh; color: #b8bcc2; margin-top: .4vh; }
+  #clima-det { font-size: 2.6vh; margin-top: .4vh; }
+  #previsao { margin-top: 1.4vh; -webkit-justify-content: flex-end; justify-content: flex-end; }
+  .dia { margin-left: 2.4vw; text-align: center; font-size: 2.6vh; }
+  .dia b { display: block; font-weight: 500; color: #7d8590; font-size: 2.2vh; text-transform: uppercase; }
+  .dia .ic { font-size: 2.4vh; color: #b8bcc2; }
+
+  /* status do pc */
+  .met { margin-bottom: 1.5vh; font-size: 2.6vh; }
+  .met .rot { display: -webkit-flex; display: flex; -webkit-justify-content: space-between;
+    justify-content: space-between; }
+  .barra { height: .9vh; background: #23272e; border-radius: .5vh; margin-top: .6vh; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: #4f9cf9; border-radius: .5vh;
+    -webkit-transition: width .8s; transition: width .8s; }
+  .barra i.alto { background: #f0a43a; } .barra i.critico { background: #ef5b5b; }
+
+  /* listas */
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: .9vh 0; border-top: 1px solid #1f232a; font-size: 2.6vh;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li:first-child { border-top: 0; }
+  li .q { color: #4f9cf9; display: inline-block; min-width: 9vw; font-variant-numeric: tabular-nums; }
+  li .de { color: #b8bcc2; font-weight: 500; }
+  .contador { float: right; background: #4f9cf9; color: #000; border-radius: 1.2vh;
+    padding: 0 1vw; font-weight: 700; letter-spacing: 0; }
+  .aviso { white-space: normal; font-size: 2.3vh; color: #7d8590; line-height: 1.4; }
+  .off { opacity: .35; }
+
+  /* modo retrato: empilha */
+  @media (orientation: portrait) {
+    .topo { -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: stretch; align-items: stretch; }
+    #clima { width: auto; text-align: left; margin-top: 2vh; }
+    #previsao { -webkit-justify-content: flex-start; justify-content: flex-start; }
+    .dia { margin: 0 3vw 0 0; }
+    #hora { font-size: 13vh; } #seg { font-size: 4.5vh; }
+    .base { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    .base .cartao { -webkit-flex: 1 1 45%; flex: 1 1 45%; margin: 0 0 1.4vh 0; }
+  }
+  #recarregar { display: block; margin-top: 1.4vh;
+    font-size: 15px; padding: 6px 14px; background: #12243d;
+    color: #cfe3ff; border: 1px solid #4f9cf9; border-radius: 20px; font-family: inherit; outline: none; }
+  #recarregar:active { background: #4f9cf9; color: #000; }
+  #recarregar.girando { opacity: .5; }
+  #tela-cheia { position: absolute; right: 1vw; bottom: 1vh; font-size: 1.8vh; color: #3a3f47; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="linha topo">
+    <div id="relogio">
+      <div><span id="hora">--:--</span><span id="seg">--</span></div>
+      <div><span id="data">&nbsp;</span><button id="recarregar" type="button">&#8635; Recarregar</button></div>
+    </div>
+    <div id="clima">
+      <div id="clima-agora">--°</div>
+      <div id="clima-desc">carregando clima…</div>
+      <div id="clima-det" class="sub"></div>
+      <div id="previsao" class="linha"></div>
+    </div>
+  </div>
+
+  <div class="linha base">
+    <div class="cartao" id="pc">
+      <h2 id="pc-titulo">Computador</h2>
+      <div class="met"><div class="rot"><span>CPU</span><span id="cpu-v">–</span></div><div class="barra"><i id="cpu-b"></i></div></div>
+      <div class="met"><div class="rot"><span>RAM</span><span id="ram-v">–</span></div><div class="barra"><i id="ram-b"></i></div></div>
+      <div class="met"><div class="rot"><span>Disco</span><span id="disco-v">–</span></div><div class="barra"><i id="disco-b"></i></div></div>
+      <div class="met"><div class="rot"><span>Temp.</span><span id="temp-v">–</span></div><div class="barra"><i id="temp-b"></i></div></div>
+      <div class="sub" style="font-size:2.2vh" id="uptime"></div>
+    </div>
+    <div class="cartao" id="agenda">
+      <h2>Agenda</h2>
+      <ul id="agenda-l"><li class="sub">carregando…</li></ul>
+    </div>
+    <div class="cartao" id="emails">
+      <h2>E-mails <span class="contador" id="emails-n" style="display:none"></span></h2>
+      <ul id="emails-l"><li class="sub">carregando…</li></ul>
+    </div>
+  </div>
+  <div id="tela-cheia">toque para tela cheia</div>
+</div>
+
+<script>
+(function () {
+  var DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  var DIAS_C = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto',
+    'setembro', 'outubro', 'novembro', 'dezembro'];
+
+  function $(id) { return document.getElementById(id); }
+  function dois(n) { return (n < 10 ? '0' : '') + n; }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function get(url, ok) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), true);
+    x.timeout = 20000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var dados = null;
+      try { dados = JSON.parse(x.responseText); } catch (e) {}
+      ok(dados || { erro: 'sem conexão com o servidor' });
+    };
+    x.send();
+  }
+  function aCada(ms, fn) { fn(); setInterval(fn, ms); }
+
+  /* ---------- relógio ---------- */
+  function relogio() {
+    var d = new Date();
+    $('hora').innerHTML = dois(d.getHours()) + ':' + dois(d.getMinutes());
+    $('seg').innerHTML = dois(d.getSeconds());
+    var ds = DIAS[d.getDay()];
+    $('data').innerHTML = ds.charAt(0).toUpperCase() + ds.slice(1) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+
+  /* ---------- clima ---------- */
+  function descClima(c) {
+    if (c === 0) return 'Céu limpo';
+    if (c === 1) return 'Quase limpo';
+    if (c === 2) return 'Parcialmente nublado';
+    if (c === 3) return 'Nublado';
+    if (c === 45 || c === 48) return 'Neblina';
+    if (c >= 51 && c <= 57) return 'Garoa';
+    if (c >= 61 && c <= 67) return 'Chuva';
+    if (c >= 71 && c <= 77) return 'Neve';
+    if (c >= 80 && c <= 82) return 'Pancadas de chuva';
+    if (c >= 95) return 'Tempestade';
+    return '—';
+  }
+  function clima() {
+    get('/api/clima', function (r) {
+      if (r.erro) { $('clima-desc').innerHTML = 'clima indisponível'; $('clima-det').innerHTML = esc(r.erro); return; }
+      $('clima-agora').innerHTML = r.temp + '°';
+      $('clima-desc').innerHTML = esc(descClima(r.codigo)) + ' · ' + esc(r.cidade);
+      $('clima-det').innerHTML = 'sensação ' + r.sensacao + '° · umidade ' + r.umidade + '% · vento ' + r.vento + ' km/h';
+      var h = '';
+      for (var i = 0; i < r.previsao.length; i++) {
+        var p = r.previsao[i], partes = p.data.split('-');
+        var d = new Date(+partes[0], +partes[1] - 1, +partes[2]);
+        h += '<div class="dia"><b>' + (i === 0 ? 'hoje' : DIAS_C[d.getDay()]) + '</b>' +
+          p.max + '° <span class="sub">' + p.min + '°</span>' +
+          '<div class="ic">' + (p.chuva != null ? p.chuva + '% chuva' : '') + '</div></div>';
+      }
+      $('previsao').innerHTML = h;
+    });
+  }
+
+  /* ---------- status do PC ---------- */
+  function barra(id, pct) {
+    var el = $(id);
+    pct = Math.max(0, Math.min(100, pct));
+    el.style.width = pct + '%';
+    el.className = pct >= 90 ? 'critico' : pct >= 75 ? 'alto' : '';
+  }
+  function stats() {
+    get('/api/stats', function (r) {
+      $('pc').className = r.erro ? 'cartao off' : 'cartao';
+      if (r.erro) return;
+      $('pc-titulo').innerHTML = esc(r.host);
+      $('cpu-v').innerHTML = Math.round(r.cpu) + '%';
+      barra('cpu-b', r.cpu);
+      $('ram-v').innerHTML = r.ram_usada.toFixed(1) + ' / ' + Math.round(r.ram_total) + ' GB';
+      barra('ram-b', 100 * r.ram_usada / r.ram_total);
+      $('disco-v').innerHTML = r.disco_usado + ' / ' + r.disco_total + ' GB';
+      barra('disco-b', 100 * r.disco_usado / r.disco_total);
+      if (r.temp != null) { $('temp-v').innerHTML = r.temp + ' °C'; barra('temp-b', r.temp); }
+      var s = r.uptime, d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      $('uptime').innerHTML = 'ligado há ' + (d ? d + 'd ' : '') + h + 'h ' + dois(m) + 'min';
+    });
+  }
+
+  /* ---------- agenda ---------- */
+  function quando(iso, diaInteiro) {
+    var d = new Date(iso), hoje = new Date();
+    var amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+    var dia;
+    if (d.toDateString() === hoje.toDateString()) dia = 'hoje';
+    else if (d.toDateString() === amanha.toDateString()) dia = 'amanhã';
+    else dia = DIAS_C[d.getDay()] + ' ' + d.getDate();
+    if (diaInteiro) return dia;
+    return (dia === 'hoje' ? '' : dia + ' ') + dois(d.getHours()) + ':' + dois(d.getMinutes());
+  }
+  function agenda() {
+    get('/api/agenda', function (r) {
+      var l = $('agenda-l');
+      if (r.configurado === false) {
+        l.innerHTML = '<li class="aviso">Coloque o link iCal secreto do Google Agenda em <b>config.json</b> (veja o README).</li>';
+        return;
+      }
+      if (r.erro && !r.eventos) { l.innerHTML = '<li class="aviso">' + esc(r.erro) + '</li>'; return; }
+      if (!r.eventos.length) { l.innerHTML = '<li class="sub">nada nos próximos 7 dias</li>'; return; }
+      var h = '';
+      for (var i = 0; i < r.eventos.length; i++) {
+        var e = r.eventos[i];
+        h += '<li><span class="q">' + quando(e.inicio, e.dia_inteiro) + '</span>' + esc(e.titulo) + '</li>';
+      }
+      l.innerHTML = h;
+    });
+  }
+
+  /* ---------- e-mails ---------- */
+  function emails() {
+    get('/api/emails', function (r) {
+      var l = $('emails-l'), n = $('emails-n');
+      if (r.configurado === false) {
+        n.style.display = 'none';
+        l.innerHTML = '<li class="aviso">Coloque seu Gmail e uma senha de app em <b>config.json</b> (veja o README).</li>';
+        return;
+      }
+      if (r.erro && !r.mensagens) { l.innerHTML = '<li class="aviso">' + esc(r.erro) + '</li>'; return; }
+      n.style.display = r.nao_lidos ? '' : 'none';
+      n.innerHTML = r.nao_lidos;
+      if (!r.mensagens.length) { l.innerHTML = '<li class="sub">caixa de entrada em dia</li>'; return; }
+      var h = '';
+      for (var i = 0; i < r.mensagens.length; i++) {
+        var m = r.mensagens[i];
+        h += '<li><span class="de">' + esc(m.de) + '</span> <span class="sub">' + esc(m.assunto) + '</span></li>';
+      }
+      l.innerHTML = h;
+    });
+  }
+
+  /* ---------- tela cheia e proteção contra marca na tela ---------- */
+  document.body.onclick = function () {
+    var el = document.documentElement;
+    var f = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+    if (f) { try { f.call(el); } catch (e) {} }
+    $('tela-cheia').style.display = 'none';
+  };
+  if (navigator.wakeLock) { try { navigator.wakeLock.request('screen'); } catch (e) {} }
+  aCada(60000, function () {  // desloca tudo alguns pixels a cada minuto
+    var x = Math.round(Math.random() * 8 - 4), y = Math.round(Math.random() * 8 - 4);
+    var t = 'translate(' + x + 'px,' + y + 'px)';
+    $('app').style.webkitTransform = t; $('app').style.transform = t;
+  });
+
+  /* botão: o servidor esquece o que guardou e a página recarrega com tudo novo */
+  $('recarregar').onclick = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    var b = $('recarregar');
+    b.className = 'girando';
+    b.innerHTML = '&#8635; Recarregando…';
+    get('/api/atualizar', function () { window.location.reload(); });
+  };
+
+  /* se a página for alterada no computador, o celular recarrega sozinho */
+  var versaoAtual = null;
+  aCada(30000, function () {
+    get('/api/versao', function (r) {
+      if (!r.versao) return;
+      if (versaoAtual === null) versaoAtual = r.versao;
+      else if (r.versao !== versaoAtual) window.location.reload(true);
+    });
+  });
+
+  aCada(1000, relogio);
+  aCada(3000, stats);
+  aCada(10 * 60000, clima);
+  aCada(5 * 60000, agenda);
+  aCada(60000, emails);
+})();
+</script>
+</body>
+</html>

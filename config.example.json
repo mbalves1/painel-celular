@@ -1,0 +1,11 @@
+{
+  "porta": 8765,
+  "cidade": "São Paulo",
+  "latitude": null,
+  "longitude": null,
+  "ical_urls": [
+    "https://calendar.google.com/calendar/ical/SEU_ID/private-XXXX/basic.ics"
+  ],
+  "gmail_usuario": "voce@gmail.com",
+  "gmail_senha_app": "xxxx xxxx xxxx xxxx"
+}
