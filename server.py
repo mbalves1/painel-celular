@@ -6,6 +6,10 @@ Serve a página em static/ e quatro APIs em JSON:
   /api/clima    tempo atual e previsão (Open-Meteo, sem chave)
   /api/agenda   próximos eventos (links iCal secretos do Google Agenda)
   /api/emails   e-mails não lidos (IMAP do Gmail com senha de app)
+  /api/stats/historico   CPU, RAM e temperatura dos últimos 30 minutos
+  /api/processos         os processos que mais usam CPU e RAM
+  /api/midia             players abertos (Spotify, YouTube no navegador) e volume
+  POST /api/midia/{op}   tocar/pausar, pular, volume, abrir; só celular confiado
 
 e as rotas do celular confiado (veja seguranca.py):
   GET  /api/parear/estado     este celular já é confiado?
@@ -26,6 +30,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import threading
 import time
 import urllib.parse
@@ -33,6 +38,8 @@ import urllib.request
 from datetime import date, datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+import historico
+import midia
 import seguranca
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -53,14 +60,23 @@ def carregar_config():
         "escutar_em": "0.0.0.0",
         # controles arriscados: cada um fica desligado até você ligar aqui
         "permitir": {"desligar_pc": False, "reiniciar_pc": False, "suspender_pc": False},
+        # aba Mídia: ordem de preferência dos players e os dois comandos de abrir
+        "midia": {
+            "players": ["spotify", "chromium", "chrome", "firefox"],
+            "abrir_spotify": ["spotify"],
+            "abrir_youtube": ["xdg-open", "https://www.youtube.com"],
+        },
     }
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH, encoding="utf-8") as f:
             lido = json.load(f)
         permitir = dict(cfg["permitir"])
         permitir.update({k: v is True for k, v in (lido.pop("permitir", None) or {}).items()})
+        midia_cfg = dict(cfg["midia"])
+        midia_cfg.update(lido.pop("midia", None) or {})
         cfg.update(lido)
         cfg["permitir"] = permitir
+        cfg["midia"] = midia_cfg
     return cfg
 
 
@@ -116,6 +132,10 @@ def _monitor_cpu():
         if dt > 0:
             _cpu["pct"] = round(100.0 * (1 - (o2 - o1) / dt), 1)
         o1, t1 = o2, t2
+        try:
+            historico.guardar(_cpu["pct"], historico.ram_pct(), _temperatura())
+        except (OSError, KeyError, ZeroDivisionError):
+            pass
 
 
 def _temperatura():
@@ -269,14 +289,19 @@ def emails():
         _, dados = m.search(None, "UNSEEN")
         ids = dados[0].split()
         lista = []
-        for i in reversed(ids[-6:]):
+        for i in reversed(ids[-15:]):
             _, msg = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")
             cab = email.message_from_bytes(msg[0][1])
             remetente = _decodificar(cab.get("From"))
             nome, _addr = email.utils.parseaddr(remetente)
+            try:
+                quando = email.utils.parsedate_to_datetime(cab.get("Date")).astimezone().isoformat()
+            except (TypeError, ValueError):
+                quando = None
             lista.append({
                 "de": nome or _addr,
                 "assunto": _decodificar(cab.get("Subject")) or "(sem assunto)",
+                "data": quando,
             })
         return {"configurado": True, "nao_lidos": len(ids), "mensagens": lista}
     finally:
@@ -300,6 +325,9 @@ ROTAS = {
     "/api/clima": lambda: em_cache("clima", 600, clima),
     "/api/agenda": lambda: em_cache("agenda", 300, agenda),
     "/api/emails": lambda: em_cache("emails", 50, emails),
+    "/api/stats/historico": lambda: historico.serie(),
+    "/api/processos": lambda: em_cache("processos", 4, historico.processos),
+    "/api/midia": lambda: em_cache("midia", 1, lambda: midia.estado(CFG["midia"].get("players") or [])),
     "/api/atualizar": lambda: limpar_cache(),
     "/api/versao": lambda: {"versao": int(os.path.getmtime(os.path.join(STATIC, "index.html")))},
 }
@@ -354,6 +382,23 @@ class Handler(SimpleHTTPRequestHandler):
         if caminho == "/api/parear":
             r = seguranca.pedir_pareamento(self.client_address[0], self.headers.get("User-Agent"))
             self._responder(200, r)
+        elif caminho.startswith("/api/midia/"):
+            operacao = caminho[len("/api/midia/"):]
+            if not self.celular_confiado():
+                self._responder(403, {"erro": "celular não confiado"})
+                return
+            if operacao not in midia.OPERACOES:
+                self._responder(404, {"erro": "operação desconhecida"})
+                return
+            try:
+                ok, msg = midia.executar(operacao, str(dados.get("player") or ""), CFG["midia"])
+            except (OSError, subprocess.TimeoutExpired) as e:
+                ok, msg = False, str(e)
+            seguranca.registrar("midia", operacao=operacao, player=dados.get("player") or "-",
+                                ip=self.client_address[0], resultado="ok" if ok else msg)
+            with _cache_lock:
+                _cache.pop("midia", None)
+            self._responder(200 if ok else 409, {"ok": ok, "mensagem": msg})
         elif caminho == "/api/parear/concluir":
             estado, chave = seguranca.concluir_pareamento(dados.get("pedido"))
             if estado == "confiado":

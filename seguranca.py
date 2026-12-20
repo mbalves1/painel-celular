@@ -73,7 +73,8 @@ def registrar(evento, **dados):
     try:
         fd = os.open(LOG_PATH, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         with os.fdopen(fd, "a", encoding="utf-8") as f:
-            f.write(" | ".join(str(p) for p in partes) + "\n")
+            # nada do que o celular manda pode quebrar a linha do registro
+            f.write(" | ".join(str(p).replace("\n", " ").replace("\r", " ") for p in partes) + "\n")
     except OSError:
         pass
 
