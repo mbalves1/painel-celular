@@ -5,6 +5,8 @@ O servidor roda no computador e o celular só abre a página.
 
 ## Rodar
 
+### Primeira vez
+
 ```bash
 ./iniciar.sh
 ```
@@ -12,6 +14,51 @@ O servidor roda no computador e o celular só abre a página.
 O script cria o ambiente Python na primeira vez e sobe o servidor na porta 8765.
 Se o celular estiver no `adb`, ele também cria o túnel USB (`adb reverse`), mantém a tela
 ligada enquanto o celular carrega e abre a página no navegador do celular.
+
+### Por que o terminal só diz que executou
+
+O servidor roda em segundo plano, como um serviço do Linux (systemd), e não preso ao terminal como um
+`npm run dev`. Por isso o `systemctl --user start` volta na hora: ele só pede para o serviço subir e não mostra
+a saída. O servidor continua rodando depois que você fecha o terminal e sobe sozinho quando você entra no
+computador. O `./iniciar.sh` faz o mesmo: sobe o servidor em segundo plano, se ele ainda não estiver no ar.
+
+Para ver o que ele está fazendo, use o `status` ou o `journalctl` abaixo.
+
+### Comandos do dia a dia
+
+```bash
+systemctl --user start painel-celular      # iniciar
+systemctl --user stop painel-celular       # parar
+systemctl --user restart painel-celular    # reiniciar (depois de atualizar ou mudar o config.json)
+systemctl --user status painel-celular     # ver se está rodando e as últimas linhas da saída
+journalctl --user -u painel-celular -f     # acompanhar a saída ao vivo; Ctrl+C sai só da visualização
+```
+
+No `status`, a linha `Active: active (running)` quer dizer que está no ar.
+
+### Atualizar depois de um merge
+
+Na pasta do painel:
+
+```bash
+git pull
+systemctl --user restart painel-celular
+```
+
+Se a fase nova pede algum programa (a aba Mídia pede o `playerctl`), instale antes de reiniciar.
+O celular recarrega a página sozinho em até 30 segundos quando ela muda no computador.
+
+### Ver rodando no terminal, como num projeto Node
+
+Pare o serviço antes, para liberar a porta 8765, e rode o servidor em primeiro plano:
+
+```bash
+systemctl --user stop painel-celular
+.venv/bin/python server.py                 # a saída aparece aqui; Ctrl+C para
+systemctl --user start painel-celular      # volta a rodar em segundo plano
+```
+
+Use o Python do `.venv` (criado pelo `./iniciar.sh`), que tem as bibliotecas da agenda.
 
 ## Conectar o celular
 
@@ -123,10 +170,11 @@ O servidor roda como serviço do seu usuário (`~/.config/systemd/user/painel-ce
 liga sozinho quando você entra no computador e volta se travar.
 
 ```bash
-systemctl --user restart painel-celular   # depois de mudar o config.json
-systemctl --user status painel-celular    # ver se está rodando
-systemctl --user disable --now painel-celular   # desligar o início automático
+systemctl --user enable --now painel-celular    # ligar o início automático e iniciar agora
+systemctl --user disable --now painel-celular   # desligar o início automático e parar
 ```
+
+Os comandos de iniciar, parar, reiniciar e ver a saída estão em [Comandos do dia a dia](#comandos-do-dia-a-dia).
 
 Com o celular no cabo USB, rode `./iniciar.sh` depois de conectá-lo, para refazer o túnel USB.
 Pelo Wi-Fi não precisa.

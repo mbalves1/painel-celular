@@ -477,7 +477,7 @@ if __name__ == "__main__":
     threading.Thread(target=_monitor_cpu, daemon=True).start()
     porta = int(CFG["porta"])
     srv = ThreadingHTTPServer((CFG["escutar_em"], porta), Handler)
-    print(f"Painel em http://localhost:{porta}, escutando em {CFG['escutar_em']}  (Ctrl+C para parar)")
+    print(f"Painel em http://localhost:{porta}, escutando em {CFG['escutar_em']}  (Ctrl+C para parar)", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
