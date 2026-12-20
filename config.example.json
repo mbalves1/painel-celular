@@ -7,5 +7,11 @@
     "https://calendar.google.com/calendar/ical/SEU_ID/private-XXXX/basic.ics"
   ],
   "gmail_usuario": "voce@gmail.com",
-  "gmail_senha_app": "xxxx xxxx xxxx xxxx"
+  "gmail_senha_app": "xxxx xxxx xxxx xxxx",
+  "escutar_em": "0.0.0.0",
+  "permitir": {
+    "desligar_pc": false,
+    "reiniciar_pc": false,
+    "suspender_pc": false
+  }
 }

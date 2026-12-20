@@ -77,6 +77,17 @@
     color: #cfe3ff; border: 1px solid #4f9cf9; border-radius: 20px; font-family: inherit; outline: none; }
   #recarregar:active { background: #4f9cf9; color: #000; }
   #recarregar.girando { opacity: .5; }
+  #confiar { display: none; margin-left: 10px; font-size: 15px; padding: 6px 14px; background: transparent;
+    color: #b8bcc2; border: 1px solid #3a3f47; border-radius: 20px; font-family: inherit; outline: none; }
+  #confiar:active { background: #23272e; }
+  #pareamento { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: rgba(0,0,0,.92); text-align: center; padding-top: 14vh; box-sizing: border-box; }
+  #par-titulo { font-size: 4vh; color: #b8bcc2; }
+  #par-codigo { font-size: 16vh; font-weight: 200; letter-spacing: .12em; margin: 2vh 0; font-variant-numeric: tabular-nums; }
+  #par-ajuda { font-size: 2.8vh; color: #7d8590; line-height: 1.5; padding: 0 6vw; }
+  #par-ajuda code { color: #cfe3ff; font-family: monospace; }
+  #par-fechar { margin-top: 4vh; font-size: 15px; padding: 6px 18px; background: transparent; color: #b8bcc2;
+    border: 1px solid #3a3f47; border-radius: 20px; font-family: inherit; }
   #tela-cheia { position: absolute; right: 1vw; bottom: 1vh; font-size: 1.8vh; color: #3a3f47; }
 </style>
 </head>
@@ -85,7 +96,7 @@
   <div class="linha topo">
     <div id="relogio">
       <div><span id="hora">--:--</span><span id="seg">--</span></div>
-      <div><span id="data">&nbsp;</span><button id="recarregar" type="button">&#8635; Recarregar</button></div>
+      <div><span id="data">&nbsp;</span><button id="recarregar" type="button">&#8635; Recarregar</button><button id="confiar" type="button">Confiar neste celular</button></div>
     </div>
     <div id="clima">
       <div id="clima-agora">--°</div>
@@ -114,6 +125,12 @@
     </div>
   </div>
   <div id="tela-cheia">toque para tela cheia</div>
+</div>
+<div id="pareamento">
+  <div id="par-titulo">Confiar neste celular</div>
+  <div id="par-codigo">------</div>
+  <div id="par-ajuda">pedindo código…</div>
+  <button id="par-fechar" type="button">Fechar</button>
 </div>
 
 <script>
@@ -290,6 +307,63 @@
       else if (r.versao !== versaoAtual) window.location.reload(true);
     });
   });
+
+  /* ---------- celular confiado ---------- */
+  function post(url, corpo, ok) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 20000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var dados = null;
+      try { dados = JSON.parse(x.responseText); } catch (e) {}
+      ok(x.status, dados || {});
+    };
+    x.send(JSON.stringify(corpo || {}));
+  }
+  var parTimer = null;
+  function fecharPareamento() {
+    if (parTimer) { clearInterval(parTimer); parTimer = null; }
+    $('pareamento').style.display = 'none';
+  }
+  function estadoConfianca() {
+    get('/api/parear/estado', function (r) {
+      $('confiar').style.display = r.confiado === false ? 'inline-block' : 'none';
+    });
+  }
+  $('confiar').onclick = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    $('par-codigo').innerHTML = '------';
+    $('par-ajuda').innerHTML = 'pedindo código…';
+    $('pareamento').style.display = 'block';
+    post('/api/parear', {}, function (status, r) {
+      if (status !== 200 || !r.codigo) { $('par-ajuda').innerHTML = 'Não deu para pedir o código. Tente de novo.'; return; }
+      $('par-codigo').innerHTML = esc(r.codigo);
+      $('par-ajuda').innerHTML = 'No computador, rode:<br><code>python3 server.py --confiar ' + esc(r.codigo) +
+        '</code><br>O código vale 2 minutos.';
+      var pedido = r.pedido;
+      parTimer = setInterval(function () {
+        post('/api/parear/concluir', { pedido: pedido }, function (st, c) {
+          if (c.estado === 'confiado') {
+            clearInterval(parTimer); parTimer = null;
+            $('par-codigo').innerHTML = '&#10003;';
+            $('par-ajuda').innerHTML = 'Este celular agora é confiado.';
+            setTimeout(function () { fecharPareamento(); estadoConfianca(); }, 2000);
+          } else if (c.estado === 'expirado') {
+            clearInterval(parTimer); parTimer = null;
+            $('par-ajuda').innerHTML = 'O código expirou ou foi trocado por outro pedido. Feche e tente de novo.';
+          }
+        });
+      }, 2000);
+    });
+  };
+  $('pareamento').onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); };
+  $('par-fechar').onclick = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    fecharPareamento();
+  };
+  estadoConfianca();
 
   aCada(1000, relogio);
   aCada(3000, stats);

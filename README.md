@@ -41,6 +41,47 @@ O arquivo `config.example.json` mostra todos os campos.
 `config.json` contém senhas, então ele está no `.gitignore` e só o seu usuário pode lê-lo.
 Depois de editar, reinicie o servidor.
 
+## Celular confiado
+
+As próximas abas (Mídia e Comandos) vão agir no computador, então só um celular confiado poderá usá-las.
+Você confia no celular uma vez e depois não digita mais nada.
+
+1. No celular, toque em **Confiar neste celular**, ao lado de Recarregar. Ele mostra um código de 6 dígitos.
+2. No computador, na pasta do painel, rode o comando que aparece na tela:
+
+   ```bash
+   python3 server.py --confiar 123456 --nome sala   # --nome é opcional
+   ```
+
+3. Em alguns segundos o celular mostra que agora é confiado e o botão some.
+
+O código vale 2 minutos, e um pedido novo cancela o anterior. Quando um celular pede para ser confiado, o PC mostra
+um aviso (`notify-send`) com o código e o IP de onde veio o pedido; se não foi você, não confirme.
+
+A confirmação é feita no terminal, e não numa página, porque com o cabo (`adb reverse`) o celular também chega no
+computador pelo `127.0.0.1` e poderia confirmar a si mesmo.
+
+```bash
+python3 server.py --aparelhos        # lista os celulares confiados
+python3 server.py --esquecer sala    # tira a confiança de um celular
+```
+
+O PC guarda só o hash da chave de cada celular, em `aparelhos.json` (fora do git, só o seu usuário lê).
+Pedidos, confirmações e celulares esquecidos ficam registrados em `execucoes.log`.
+
+### Opções de segurança no `config.json`
+
+- **escutar_em**: `0.0.0.0` (padrão) aceita o celular pelo Wi-Fi e pelo cabo; `127.0.0.1` aceita só o cabo.
+  Se você só usa o cabo, prefira `127.0.0.1`.
+- **permitir**: controles arriscados que vão chegar nas próximas fases (desligar, reiniciar e suspender o PC).
+  Cada um fica desligado até você trocar para `true`.
+
+### Testes
+
+```bash
+python3 -m unittest discover -s tests
+```
+
 ## Iniciar junto com o computador
 
 O servidor roda como serviço do seu usuário (`~/.config/systemd/user/painel-celular.service`):

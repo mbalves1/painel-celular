@@ -6,7 +6,18 @@ Serve a página em static/ e quatro APIs em JSON:
   /api/clima    tempo atual e previsão (Open-Meteo, sem chave)
   /api/agenda   próximos eventos (links iCal secretos do Google Agenda)
   /api/emails   e-mails não lidos (IMAP do Gmail com senha de app)
+
+e as rotas do celular confiado (veja seguranca.py):
+  GET  /api/parear/estado     este celular já é confiado?
+  POST /api/parear            pede um código de pareamento
+  POST /api/parear/concluir   recebe a chave depois da confirmação no PC
+
+Linha de comando:
+  python3 server.py --confiar CODIGO [--nome NOME]   aceita o celular que mostra CODIGO
+  python3 server.py --aparelhos                      lista os celulares confiados
+  python3 server.py --esquecer NOME                  tira a confiança de um celular
 """
+import argparse
 import email
 import email.header
 import email.utils
@@ -22,6 +33,8 @@ import urllib.request
 from datetime import date, datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+import seguranca
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
 CONFIG_PATH = os.path.join(BASE, "config.json")
@@ -36,10 +49,18 @@ def carregar_config():
         "ical_urls": [],
         "gmail_usuario": "",
         "gmail_senha_app": "",
+        # 0.0.0.0 aceita o celular pelo Wi-Fi; 127.0.0.1 aceita só o cabo (adb reverse)
+        "escutar_em": "0.0.0.0",
+        # controles arriscados: cada um fica desligado até você ligar aqui
+        "permitir": {"desligar_pc": False, "reiniciar_pc": False, "suspender_pc": False},
     }
     if os.path.exists(CONFIG_PATH):
         with open(CONFIG_PATH, encoding="utf-8") as f:
-            cfg.update(json.load(f))
+            lido = json.load(f)
+        permitir = dict(cfg["permitir"])
+        permitir.update({k: v is True for k, v in (lido.pop("permitir", None) or {}).items()})
+        cfg.update(lido)
+        cfg["permitir"] = permitir
     return cfg
 
 
@@ -288,8 +309,66 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=STATIC, **kw)
 
+    # ---------- celular confiado ----------
+    def celular_confiado(self):
+        """Use em toda rota que age no PC (fases 2 e 3)."""
+        return seguranca.chave_valida(seguranca.chave_do_cookie(self.headers.get("Cookie")))
+
+    def _responder(self, status, dados, cabecalhos=()):
+        corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        for nome, valor in cabecalhos:
+            self.send_header(nome, valor)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def _ler_corpo_json(self):
+        tamanho = int(self.headers.get("Content-Length") or 0)
+        if tamanho > 4096:
+            raise ValueError("corpo grande demais")
+        bruto = self.rfile.read(tamanho) if tamanho else b"{}"
+        dados = json.loads(bruto.decode("utf-8") or "{}")
+        if not isinstance(dados, dict):
+            raise ValueError("corpo inválido")
+        return dados
+
+    def do_POST(self):
+        caminho = self.path.split("?", 1)[0]
+        # Só JSON e só da própria página: um formulário de outro site não consegue
+        # mandar application/json sem a permissão do servidor (CORS), e o Origin,
+        # quando o navegador manda, tem que ser o do painel.
+        tipo = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if tipo != "application/json" or not seguranca.origem_permitida(
+                self.headers.get("Origin"), self.headers.get("Host")):
+            self._responder(403, {"erro": "pedido recusado"})
+            return
+        try:
+            dados = self._ler_corpo_json()
+        except (ValueError, UnicodeDecodeError):
+            self._responder(400, {"erro": "corpo inválido"})
+            return
+
+        if caminho == "/api/parear":
+            r = seguranca.pedir_pareamento(self.client_address[0], self.headers.get("User-Agent"))
+            self._responder(200, r)
+        elif caminho == "/api/parear/concluir":
+            estado, chave = seguranca.concluir_pareamento(dados.get("pedido"))
+            if estado == "confiado":
+                self._responder(200, {"estado": estado},
+                                [("Set-Cookie", seguranca.cookie_da_chave(chave))])
+            else:
+                self._responder(410 if estado == "expirado" else 200, {"estado": estado})
+        else:
+            self._responder(404, {"erro": "rota não encontrada"})
+
     def do_GET(self):
         caminho = self.path.split("?", 1)[0]
+        if caminho == "/api/parear/estado":
+            self._responder(200, {"confiado": self.celular_confiado()})
+            return
         if caminho in ("/", "/index.html"):
             print("página aberta por", self.client_address[0], "|", self.headers.get("User-Agent"), flush=True)
         if caminho in ROTAS:
@@ -317,11 +396,43 @@ class Handler(SimpleHTTPRequestHandler):
         pass  # silencioso
 
 
+def linha_de_comando(argv=None):
+    """Trata --confiar, --aparelhos e --esquecer. Devolve o código de saída, ou None
+    quando não há comando e o servidor deve subir."""
+    p = argparse.ArgumentParser(description="Servidor do painel no celular")
+    p.add_argument("--confiar", metavar="CODIGO", help="aceita o celular que mostra este código")
+    p.add_argument("--nome", help="nome do celular, usado com --confiar")
+    p.add_argument("--aparelhos", action="store_true", help="lista os celulares confiados")
+    p.add_argument("--esquecer", metavar="NOME", help="tira a confiança de um celular")
+    a = p.parse_args(argv)
+    if a.confiar:
+        ok, msg = seguranca.confiar(a.confiar, a.nome)
+        print(msg)
+        return 0 if ok else 1
+    if a.aparelhos:
+        lista = seguranca.listar_aparelhos()
+        if not lista:
+            print("Nenhum celular confiado.")
+        for ap in lista:
+            print(f"{ap['nome']}  (desde {ap['desde']})  {ap['aparelho']}")
+        return 0
+    if a.esquecer:
+        if seguranca.esquecer(a.esquecer):
+            print(f"{a.esquecer} não é mais confiado.")
+            return 0
+        print(f"Nenhum celular chamado {a.esquecer}. Veja os nomes com --aparelhos.")
+        return 1
+    return None
+
+
 if __name__ == "__main__":
+    codigo = linha_de_comando()
+    if codigo is not None:
+        raise SystemExit(codigo)
     threading.Thread(target=_monitor_cpu, daemon=True).start()
     porta = int(CFG["porta"])
-    srv = ThreadingHTTPServer(("0.0.0.0", porta), Handler)
-    print(f"Painel em http://localhost:{porta}  (Ctrl+C para parar)")
+    srv = ThreadingHTTPServer((CFG["escutar_em"], porta), Handler)
+    print(f"Painel em http://localhost:{porta}, escutando em {CFG['escutar_em']}  (Ctrl+C para parar)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
