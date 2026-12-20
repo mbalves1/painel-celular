@@ -88,11 +88,54 @@
   #par-ajuda code { color: #cfe3ff; font-family: monospace; }
   #par-fechar { margin-top: 4vh; font-size: 15px; padding: 6px 18px; background: transparent; color: #b8bcc2;
     border: 1px solid #3a3f47; border-radius: 20px; font-family: inherit; }
+  /* abas */
+  .aba { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column; }
+  .aba.oculta { display: none; }
+  #abas { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-top: 1.4vh; text-align: center; }
+  #abas button { font-size: 15px; padding: 6px 16px; margin: 0 4px; background: transparent; color: #7d8590;
+    border: 1px solid #23272e; border-radius: 20px; font-family: inherit; outline: none; }
+  #abas button.ativa { color: #000; background: #4f9cf9; border-color: #4f9cf9; }
+  .cheia { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  li .hora { float: right; color: #7d8590; margin-left: 1vw; font-variant-numeric: tabular-nums; }
+
+  /* desempenho */
+  .graficos { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; }
+  .grafico { margin-bottom: 1.6vh; }
+  .grafico svg { display: block; width: 100%; height: 9vh; background: #0b0d10; border-radius: .8vh; margin-top: .6vh; }
+  .grafico polyline { fill: none; stroke: #4f9cf9; stroke-width: 1.5; }
+  .grafico.alto polyline { stroke: #f0a43a; } .grafico.critico polyline { stroke: #ef5b5b; }
+  .proc li { font-size: 2.4vh; }
+  .proc .v { float: right; color: #b8bcc2; font-variant-numeric: tabular-nums; }
+
+  /* mídia */
+  #midia-corpo { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-height: 0; -webkit-align-items: center; align-items: center; }
+  #midia-capa { width: 34vh; height: 34vh; border-radius: 1.6vh; background: #111316; -webkit-flex: 0 0 auto; flex: 0 0 auto;
+    background-size: cover; background-position: center; margin-right: 3vw; }
+  #midia-info { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+  #midia-titulo { font-size: 5vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #midia-artista { font-size: 3vh; color: #b8bcc2; margin-top: .6vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #midia-player { font-size: 2.3vh; color: #7d8590; margin-top: .8vh; }
+  #midia-tempo { font-size: 2.3vh; color: #7d8590; margin-top: .4vh; font-variant-numeric: tabular-nums; }
+  .controles { margin-top: 2vh; }
+  .controles button { font-size: 16px; padding: 10px 14px; margin: 0 6px 8px 0; background: #111316; color: #e8e6e3;
+    border: 1px solid #23272e; border-radius: 12px; font-family: inherit; outline: none; min-width: 48px; }
+  .controles button:active { background: #4f9cf9; color: #000; }
+  .controles button.principal { background: #12243d; border-color: #4f9cf9; color: #cfe3ff; min-width: 110px; }
+  .controles button[disabled] { opacity: .35; }
+  #midia-players button.ativo { border-color: #4f9cf9; color: #cfe3ff; }
+  #midia-aviso { font-size: 2.3vh; color: #f0a43a; margin-top: 1vh; }
+  @media (orientation: portrait) {
+    #midia-corpo { -webkit-flex-direction: column; flex-direction: column; }
+    #midia-capa { margin: 0 0 2vh 0; width: 30vh; height: 30vh; }
+    #midia-info { text-align: center; }
+  }
   #tela-cheia { position: absolute; right: 1vw; bottom: 1vh; font-size: 1.8vh; color: #3a3f47; }
 </style>
 </head>
 <body>
 <div id="app">
+ <div class="aba" id="aba-painel">
   <div class="linha topo">
     <div id="relogio">
       <div><span id="hora">--:--</span><span id="seg">--</span></div>
@@ -123,6 +166,59 @@
       <h2>E-mails <span class="contador" id="emails-n" style="display:none"></span></h2>
       <ul id="emails-l"><li class="sub">carregando…</li></ul>
     </div>
+  </div>
+ </div>
+
+ <div class="aba oculta" id="aba-emails">
+  <div class="cartao cheia">
+    <h2>E-mails não lidos <span class="contador" id="emails2-n" style="display:none"></span></h2>
+    <ul id="emails2-l"><li class="sub">carregando…</li></ul>
+  </div>
+ </div>
+
+ <div class="aba oculta" id="aba-desempenho">
+  <div class="linha cheia">
+    <div class="cartao graficos" style="margin-right:1.4vw">
+      <h2 id="des-titulo">Últimos 30 minutos</h2>
+      <div class="grafico" id="g-cpu"><div class="rot linha" style="justify-content:space-between;-webkit-justify-content:space-between"><span>CPU</span><span id="g-cpu-v">–</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none"><polyline points=""/></svg></div>
+      <div class="grafico" id="g-ram"><div class="rot linha" style="justify-content:space-between;-webkit-justify-content:space-between"><span>RAM</span><span id="g-ram-v">–</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none"><polyline points=""/></svg></div>
+      <div class="grafico" id="g-temp"><div class="rot linha" style="justify-content:space-between;-webkit-justify-content:space-between"><span>Temperatura</span><span id="g-temp-v">–</span></div><svg viewBox="0 0 300 60" preserveAspectRatio="none"><polyline points=""/></svg></div>
+      <div class="sub" style="font-size:2.3vh" id="des-disco"></div>
+    </div>
+    <div class="cartao proc" style="width:30vw">
+      <h2>Mais CPU</h2>
+      <ul id="proc-cpu"><li class="sub">medindo…</li></ul>
+      <h2 style="margin-top:2vh">Mais RAM</h2>
+      <ul id="proc-ram"><li class="sub">medindo…</li></ul>
+    </div>
+  </div>
+ </div>
+
+ <div class="aba oculta" id="aba-midia">
+  <div class="cartao cheia linha" id="midia-corpo">
+    <div id="midia-capa"></div>
+    <div id="midia-info">
+      <div id="midia-titulo">Nada tocando</div>
+      <div id="midia-artista">Abra o Spotify ou um vídeo do YouTube no PC.</div>
+      <div id="midia-player"></div>
+      <div id="midia-tempo"></div>
+      <div class="controles">
+        <button type="button" data-op="anterior">Anterior</button><button type="button" data-op="voltar">-10 s</button><button type="button" class="principal" data-op="tocar_pausar" id="midia-play">Tocar</button><button type="button" data-op="avancar">+10 s</button><button type="button" data-op="proxima">Próxima</button>
+      </div>
+      <div class="controles">
+        <button type="button" data-op="volume_menos">Vol -</button><span id="midia-vol" class="sub" style="display:inline-block;min-width:70px;text-align:center"></span><button type="button" data-op="volume_mais">Vol +</button><button type="button" data-op="mudo" id="midia-mudo">Mudo</button>
+      </div>
+      <div class="controles" id="midia-players"></div>
+      <div class="controles">
+        <button type="button" data-op="abrir_spotify">Abrir Spotify</button><button type="button" data-op="abrir_youtube">Abrir YouTube</button>
+      </div>
+      <div id="midia-aviso"></div>
+    </div>
+  </div>
+ </div>
+
+  <div id="abas">
+    <button type="button" data-aba="painel" class="ativa">Painel</button><button type="button" data-aba="emails">E-mails</button><button type="button" data-aba="desempenho">Desempenho</button><button type="button" data-aba="midia">Mídia</button>
   </div>
   <div id="tela-cheia">toque para tela cheia</div>
 </div>
@@ -256,23 +352,33 @@
   /* ---------- e-mails ---------- */
   function emails() {
     get('/api/emails', function (r) {
-      var l = $('emails-l'), n = $('emails-n');
-      if (r.configurado === false) {
-        n.style.display = 'none';
-        l.innerHTML = '<li class="aviso">Coloque seu Gmail e uma senha de app em <b>config.json</b> (veja o README).</li>';
-        return;
-      }
-      if (r.erro && !r.mensagens) { l.innerHTML = '<li class="aviso">' + esc(r.erro) + '</li>'; return; }
-      n.style.display = r.nao_lidos ? '' : 'none';
-      n.innerHTML = r.nao_lidos;
-      if (!r.mensagens.length) { l.innerHTML = '<li class="sub">caixa de entrada em dia</li>'; return; }
-      var h = '';
-      for (var i = 0; i < r.mensagens.length; i++) {
-        var m = r.mensagens[i];
-        h += '<li><span class="de">' + esc(m.de) + '</span> <span class="sub">' + esc(m.assunto) + '</span></li>';
-      }
-      l.innerHTML = h;
+      listaEmails(r, $('emails-l'), $('emails-n'), 6, false);
+      listaEmails(r, $('emails2-l'), $('emails2-n'), 15, true);
     });
+  }
+  function horaEmail(iso) {
+    if (!iso) return '';
+    var d = new Date(iso), hoje = new Date();
+    if (d.toDateString() === hoje.toDateString()) return dois(d.getHours()) + ':' + dois(d.getMinutes());
+    return d.getDate() + '/' + (d.getMonth() + 1);
+  }
+  function listaEmails(r, l, n, max, comHora) {
+    if (r.configurado === false) {
+      n.style.display = 'none';
+      l.innerHTML = '<li class="aviso">Coloque seu Gmail e uma senha de app em <b>config.json</b> (veja o README).</li>';
+      return;
+    }
+    if (r.erro && !r.mensagens) { l.innerHTML = '<li class="aviso">' + esc(r.erro) + '</li>'; return; }
+    n.style.display = r.nao_lidos ? '' : 'none';
+    n.innerHTML = r.nao_lidos;
+    if (!r.mensagens.length) { l.innerHTML = '<li class="sub">caixa de entrada em dia</li>'; return; }
+    var h = '';
+    for (var i = 0; i < r.mensagens.length && i < max; i++) {
+      var m = r.mensagens[i];
+      h += '<li>' + (comHora ? '<span class="hora">' + horaEmail(m.data) + '</span>' : '') +
+        '<span class="de">' + esc(m.de) + '</span> <span class="sub">' + esc(m.assunto) + '</span></li>';
+    }
+    l.innerHTML = h;
   }
 
   /* ---------- tela cheia e proteção contra marca na tela ---------- */
@@ -330,6 +436,7 @@
   function estadoConfianca() {
     get('/api/parear/estado', function (r) {
       $('confiar').style.display = r.confiado === false ? 'inline-block' : 'none';
+      midia.confiado = r.confiado === true;
     });
   }
   $('confiar').onclick = function (ev) {
@@ -364,6 +471,150 @@
     fecharPareamento();
   };
   estadoConfianca();
+
+  /* ---------- abas ---------- */
+  var ABAS = ['painel', 'emails', 'desempenho', 'midia'], abaAtual = 'painel';
+  function mostrarAba(nome) {
+    if (ABAS.indexOf(nome) < 0) nome = 'painel';
+    abaAtual = nome;
+    for (var i = 0; i < ABAS.length; i++) $('aba-' + ABAS[i]).className = 'aba' + (ABAS[i] === nome ? '' : ' oculta');
+    var bs = $('abas').getElementsByTagName('button');
+    for (var j = 0; j < bs.length; j++) bs[j].className = bs[j].getAttribute('data-aba') === nome ? 'ativa' : '';
+    try { window.localStorage.setItem('painel-aba', nome); } catch (e) {}
+    if (nome === 'desempenho') { desempenho(); processos(); }
+    if (nome === 'midia') { midiaEstado(); }
+  }
+  (function () {
+    var bs = $('abas').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        mostrarAba(this.getAttribute('data-aba'));
+      };
+    }
+  })();
+
+  /* ---------- desempenho ---------- */
+  function linha(valores, max) {
+    var n = valores.length, pts = [];
+    if (n < 2) return '';
+    for (var i = 0; i < n; i++) {
+      var v = valores[i] == null ? 0 : Math.max(0, Math.min(max, valores[i]));
+      pts.push((300 * i / (n - 1)).toFixed(1) + ',' + (60 - 58 * v / max).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  function grafico(id, valores, max, texto, ultimo) {
+    var el = $(id);
+    el.getElementsByTagName('polyline')[0].setAttribute('points', linha(valores, max));
+    el.className = 'grafico' + (ultimo >= 90 ? ' critico' : ultimo >= 75 ? ' alto' : '');
+    $(id + '-v').innerHTML = texto;
+  }
+  function ultimoDe(lista) {
+    for (var i = lista.length - 1; i >= 0; i--) if (lista[i] != null) return lista[i];
+    return null;
+  }
+  function desempenho() {
+    if (abaAtual !== 'desempenho') return;
+    get('/api/stats/historico', function (r) {
+      if (r.erro || !r.cpu) return;
+      var c = ultimoDe(r.cpu), m = ultimoDe(r.ram), t = ultimoDe(r.temp);
+      grafico('g-cpu', r.cpu, 100, c == null ? '–' : Math.round(c) + '%', c);
+      grafico('g-ram', r.ram, 100, m == null ? '–' : Math.round(m) + '%', m);
+      grafico('g-temp', r.temp, 100, t == null ? 'sem sensor' : t + ' °C', t);
+      var min = Math.round(r.cpu.length * r.intervalo / 60);
+      $('des-titulo').innerHTML = min >= 30 ? 'Últimos 30 minutos' : 'Últimos ' + min + ' min (até 30)';
+    });
+  }
+  function listaProc(id, itens, campo, sufixo) {
+    var h = '';
+    for (var i = 0; i < itens.length; i++) {
+      h += '<li><span class="v">' + itens[i][campo] + sufixo + '</span>' + esc(itens[i].nome) + '</li>';
+    }
+    $(id).innerHTML = h || '<li class="sub">medindo…</li>';
+  }
+  function processos() {
+    if (abaAtual !== 'desempenho') return;
+    get('/api/processos', function (r) {
+      if (r.erro) return;
+      listaProc('proc-cpu', r.cpu || [], 'cpu', '%');
+      listaProc('proc-ram', r.ram || [], 'ram_mb', ' MB');
+    });
+    get('/api/stats', function (r) {
+      if (!r.erro) $('des-disco').innerHTML = 'Disco: ' + r.disco_usado + ' / ' + r.disco_total + ' GB';
+    });
+  }
+
+  /* ---------- mídia ---------- */
+  var midia = { ativo: null, confiado: false };
+  function tempo(s) {
+    if (s == null) return '';
+    s = Math.max(0, s);
+    return Math.floor(s / 60) + ':' + dois(s % 60);
+  }
+  function midiaEstado() {
+    if (abaAtual !== 'midia') return;
+    get('/api/midia', function (r) {
+      if (r.erro) { $('midia-aviso').innerHTML = esc(r.erro); return; }
+      if (r.disponivel === false) {
+        $('midia-titulo').innerHTML = 'Controle de mídia indisponível';
+        $('midia-artista').innerHTML = 'Instale o playerctl no PC: sudo apt install playerctl';
+      }
+      var players = r.players || [];
+      var escolhido = null;
+      for (var i = 0; i < players.length; i++) if (players[i].id === midia.ativo) escolhido = players[i];
+      if (!escolhido) { escolhido = players[0] || null; midia.ativo = escolhido ? escolhido.id : null; }
+      if (escolhido) {
+        $('midia-titulo').innerHTML = esc(escolhido.titulo || '(sem título)');
+        $('midia-artista').innerHTML = esc(escolhido.artista || escolhido.album || '');
+        $('midia-player').innerHTML = esc(escolhido.nome) + ' · ' +
+          (escolhido.status === 'playing' ? 'tocando' : escolhido.status === 'paused' ? 'pausado' : 'parado');
+        $('midia-tempo').innerHTML = escolhido.duracao ? tempo(escolhido.posicao) + ' / ' + tempo(escolhido.duracao) : '';
+        $('midia-play').innerHTML = escolhido.status === 'playing' ? 'Pausar' : 'Tocar';
+        $('midia-capa').style.backgroundImage = escolhido.capa ? 'url("' + escolhido.capa.replace(/["\\]/g, '') + '")' : 'none';
+      } else if (r.disponivel !== false) {
+        $('midia-titulo').innerHTML = 'Nada tocando';
+        $('midia-artista').innerHTML = 'Abra o Spotify ou um vídeo do YouTube no PC.';
+        $('midia-player').innerHTML = ''; $('midia-tempo').innerHTML = '';
+        $('midia-capa').style.backgroundImage = 'none';
+      }
+      var hp = '';
+      if (players.length > 1) {
+        for (var j = 0; j < players.length; j++) {
+          hp += '<button type="button" data-player="' + esc(players[j].id).replace(/"/g, '&quot;') + '"' +
+            (players[j].id === midia.ativo ? ' class="ativo"' : '') + '>' + esc(players[j].nome) + '</button>';
+        }
+      }
+      $('midia-players').innerHTML = hp;
+      var v = r.volume;
+      $('midia-vol').innerHTML = v && v.nivel != null ? (v.mudo ? 'mudo' : v.nivel + '%') : '';
+      $('midia-aviso').innerHTML = midia.confiado ? '' :
+        'Este celular ainda não é confiado. Toque em "Confiar neste celular" na aba Painel para controlar a música.';
+    });
+  }
+  function midiaAcao(op) {
+    post('/api/midia/' + op, { player: midia.ativo || '' }, function (status, r) {
+      if (status === 403) { midia.confiado = false; }
+      else if (status !== 200) { $('midia-aviso').innerHTML = esc(r.mensagem || r.erro || 'não deu certo'); }
+      else { $('midia-aviso').innerHTML = ''; }
+      setTimeout(midiaEstado, 300);
+    });
+  }
+  $('aba-midia').onclick = function (ev) {
+    var alvo = ev && (ev.target || ev.srcElement);
+    if (!alvo || alvo.tagName !== 'BUTTON') return;
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (alvo.getAttribute('data-player')) { midia.ativo = alvo.getAttribute('data-player'); midiaEstado(); return; }
+    var op = alvo.getAttribute('data-op');
+    if (op) midiaAcao(op);
+  };
+
+  var abaSalva = null;
+  try { abaSalva = window.localStorage.getItem('painel-aba'); } catch (e) {}
+  mostrarAba(abaSalva || 'painel');
+  setInterval(desempenho, 4000);
+  setInterval(processos, 5000);
+  setInterval(midiaEstado, 2000);
 
   aCada(1000, relogio);
   aCada(3000, stats);

@@ -13,5 +13,20 @@
     "desligar_pc": false,
     "reiniciar_pc": false,
     "suspender_pc": false
+  },
+  "midia": {
+    "players": [
+      "spotify",
+      "chromium",
+      "chrome",
+      "firefox"
+    ],
+    "abrir_spotify": [
+      "spotify"
+    ],
+    "abrir_youtube": [
+      "xdg-open",
+      "https://www.youtube.com"
+    ]
   }
 }

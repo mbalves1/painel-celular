@@ -41,6 +41,41 @@ O arquivo `config.example.json` mostra todos os campos.
 `config.json` contém senhas, então ele está no `.gitignore` e só o seu usuário pode lê-lo.
 Depois de editar, reinicie o servidor.
 
+## Abas
+
+A barra embaixo troca entre quatro telas, e o celular volta na última aberta:
+
+- **Painel:** relógio, clima, status do PC, agenda e e-mails, como antes.
+- **E-mails:** até 15 não lidos em tela cheia, com a hora. Só leitura, nada é marcado como lido.
+- **Desempenho:** gráficos de CPU, RAM e temperatura dos últimos 30 minutos (amostra a cada 2 s, guardada só na
+  memória do servidor) e os 5 processos que mais usam CPU e RAM.
+- **Mídia:** o que está tocando no Spotify ou no YouTube do PC, com tocar/pausar, anterior, próxima, voltar e
+  avançar 10 s, volume, mudo e botões para abrir o Spotify ou o YouTube. Com mais de um player aberto, escolha qual
+  controlar. Os botões só funcionam num [celular confiado](#celular-confiado).
+
+### Mídia: o que o PC precisa
+
+```bash
+sudo apt install playerctl
+```
+
+O `playerctl` usa o MPRIS, o padrão do Linux que o app do Spotify, o Chrome/Chromium e o Firefox já seguem, então não
+precisa de conta de desenvolvedor nem chave do Spotify. O volume usa o `pactl`, que vem com o PulseAudio e com o
+PipeWire (`pipewire-pulse`). A capa só aparece quando o player informa um endereço `https` (o Spotify informa).
+
+No `config.json`, a seção `midia` define a ordem de preferência dos players e o comando de cada botão Abrir:
+
+```json
+"midia": {
+  "players": ["spotify", "chromium", "chrome", "firefox"],
+  "abrir_spotify": ["spotify"],
+  "abrir_youtube": ["xdg-open", "https://www.youtube.com"]
+}
+```
+
+O celular só escolhe uma operação de uma lista fixa (`midia.py`); nada que ele manda vira comando. Cada toque fica
+registrado em `execucoes.log`.
+
 ## Celular confiado
 
 As próximas abas (Mídia e Comandos) vão agir no computador, então só um celular confiado poderá usá-las.
